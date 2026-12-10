@@ -1,0 +1,36 @@
+# Task 2 - Experiment 5 (OPTIONAL extra beyond the required four):
+# Lower learning rate + cosine schedule.
+# CHANGE vs configs/baseline.yaml: training.learning_rate / training.scheduler.
+seed: 42
+data:
+  train_dir: data/raw/train
+  test_dir: data/raw/test
+  processed_dir: data/processed
+  val_split: 0.2
+  image_size: 48
+  num_classes: 7
+  batch_size: 64
+  num_workers: 2
+  classes: [Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral]
+preprocessing:
+  grayscale: true
+  resize: 48
+  normalize: true
+  augmentation: []
+model:
+  architecture: baseline_cnn
+  in_channels: 1
+  num_classes: 7
+  batchnorm: false
+  dropout: 0.0
+training:
+  epochs: 20
+  optimizer: adam
+  learning_rate: 0.0005           # <-- CHANGED (baseline: 0.001)
+  weight_decay: 0.0
+  loss: cross_entropy
+  class_weighted: false
+  scheduler: cosine                # <-- CHANGED (baseline: null)
+output:
+  checkpoint: models/ablation/exp5_learning_rate.pth
+  results_dir: results

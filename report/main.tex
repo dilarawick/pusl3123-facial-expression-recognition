@@ -1,0 +1,100 @@
+% =============================================================================
+% PUSL3123 Assessment 2 - Implementation Report (Deliverable 1, PDF)
+% Skeleton only: replace every TODO with your group's actual results.
+% Word limit: 3,000 words EXCLUDING references, appendices and the
+% Individual Contributions section. Budgets below sum to 3,000.
+% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main
+% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{PUSL3123 Assessment 2: Facial Expression Recognition Using Deep Learning}
+% TODO: add group members' names / student IDs as required by your DLE brief.
+\author{[Group members -- full names and student IDs]}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% WORD BUDGET: ~150 words. Task, aim, and a one-paragraph summary of the
+% baseline result, the winning improvement, and the real-time demo outcome.
+\section{Introduction}
+TODO: Introduce facial expression recognition, the FER2013 task (7 categories:
+Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral), the CNN approach, and
+the structure of this report. State that predictions classify the \emph{visible}
+expression in an image rather than definitively assessing emotional state.
+
+% WORD BUDGET: ~500 words. Dataset description (48x48 grayscale, 7 classes),
+% class distribution table/figure, partitions (train/val from the provided
+% training folder; provided test folder kept separate for final evaluation),
+% and preprocessing (resize, normalisation to tensors) with justification.
+\section{Dataset Preparation}
+TODO
+
+% WORD BUDGET: ~750 words. Baseline CNN architecture (layers/filters/pooling/
+% fully connected), loss, optimiser, hyperparameters, training pipeline.
+% Results: accuracy, precision, recall; training/validation curves; confusion
+% matrix. Discuss main classification errors and limitations.
+\section{Baseline CNN Development and Evaluation}
+TODO
+% \includegraphics[width=\textwidth]{figures/baseline_curves.png} % TODO: training/val curves
+% \includegraphics[width=\textwidth]{figures/baseline_confusion_matrix.png} % TODO: confusion matrix
+
+% WORD BUDGET: ~850 words. At least four controlled variations (one variable
+% changed at a time vs the baseline, same validation set and metrics):
+% e.g. BatchNorm+Dropout, data augmentation, class-weighted loss, deeper CNN
+% (and optionally learning-rate/schedule). Comparative table + chart.
+% Justify the selected final model; discuss advantages, limitations and
+% generalisation effects of each strategy.
+\section{Model Improvement and Ablation Study}
+TODO
+
+% WORD BUDGET: ~450 words. Webcam capture and Haar-cascade face detection
+% (OpenCV), face cropping/preprocessing identical to training, final-model
+% inference, confidence overlay. Observed live predictions (correct and
+% incorrect), latency/reliability notes, and limitations.
+\section{Real-Time Facial Expression Recognition}
+TODO
+
+% WORD BUDGET: ~300 words. Summary of experimental findings, system
+% limitations (e.g. FER2013 label ambiguity, lighting/pose, webcam frame
+% rate), and potential improvements.
+\section{Discussion and Conclusion}
+TODO
+
+% EXCLUDED FROM WORD COUNT.
+\section*{Individual Contributions}
+% TODO: table with one row per group member: name/student ID, and their
+% responsibilities across implementation, experimentation, analysis/report,
+% and video. Every member must be listed.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Member & Contributions \\
+\midrule
+[Name -- ID] & [TODO] \\
+[Name -- ID] & [TODO] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\appendix
+% EXCLUDED FROM WORD COUNT.
+\section{Generative AI Declaration}
+% TODO: paste/append the signed declaration form (DLE/Programme Page) and a
+% short transparency statement of the AI uses made (A1 idea generation,
+% A2 planning/structuring, A4 language refinement), per the brief.
+
+% EXCLUDED FROM WORD COUNT.
+\section{Reproducibility Notes}
+% TODO: exact commands (README), configs, seed, library versions, final
+% checkpoint name, and where figures/metrics are stored in the submission.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

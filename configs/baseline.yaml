@@ -1,0 +1,45 @@
+# =============================================================================
+# Task 1 - Baseline CNN (configs/baseline.yaml)
+# Starting configuration. Every ablation experiment (configs/ablation/*.yaml)
+# must change ONE variable relative to this file so comparisons stay controlled.
+# =============================================================================
+seed: 42
+
+data:
+  train_dir: data/raw/train      # DLE training folder (train/val split derived from this only)
+  test_dir: data/raw/test        # held out: final evaluation only, never for tuning
+  processed_dir: data/processed  # generated train/val split lives here
+  val_split: 0.2                 # stratified split FROM train_dir (80/20)
+  image_size: 48                 # FER2013 images are 48x48 grayscale
+  num_classes: 7                 # Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral
+  batch_size: 64
+  num_workers: 2
+  # Single source of truth for label order (mirrors src/data.py CLASSES).
+  # Do NOT rely on ImageFolder alphabetical ordering.
+  classes: [Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral]
+
+preprocessing:
+  grayscale: true
+  resize: 48
+  normalize: true                # scale to [0, 1] tensors (add mean/std in src/data.py if used)
+  augmentation: []               # baseline: no augmentation (see exp2)
+
+model:
+  architecture: baseline_cnn     # defined in src/model.py
+  in_channels: 1
+  num_classes: 7
+  batchnorm: false               # baseline: none (see exp1)
+  dropout: 0.0                   # baseline: none (see exp1)
+
+training:
+  epochs: 20
+  optimizer: adam
+  learning_rate: 0.001
+  weight_decay: 0.0
+  loss: cross_entropy
+  class_weighted: false          # baseline: unweighted (see exp3)
+  scheduler: null
+
+output:
+  checkpoint: models/baseline.pth
+  results_dir: results

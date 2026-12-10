@@ -1,0 +1,44 @@
+# =============================================================================
+# FINAL MODEL config (Task 3 webcam demo + final test evaluation)
+# TODO (after Task 2): replace this file's contents with the exact winning
+# ablation config, keeping only the output paths changed, then:
+#   1. retrain it on the full training split (train+val) with seed 42, OR
+#      reuse the ablation checkpoint if it was trained that way - state which
+#      in the report;
+#   2. save the checkpoint as models/final_model.pth (included in the DLE ZIP);
+#   3. evaluate it ONCE on data/raw/test via scripts/evaluate_final.py.
+# Until then this mirrors configs/baseline.yaml as a placeholder.
+# =============================================================================
+seed: 42
+data:
+  train_dir: data/raw/train
+  test_dir: data/raw/test
+  processed_dir: data/processed
+  val_split: 0.2
+  image_size: 48
+  num_classes: 7
+  batch_size: 64
+  num_workers: 2
+  classes: [Angry, Disgust, Fear, Happy, Sad, Surprise, Neutral]
+preprocessing:
+  grayscale: true
+  resize: 48
+  normalize: true
+  augmentation: []
+model:
+  architecture: baseline_cnn
+  in_channels: 1
+  num_classes: 7
+  batchnorm: false
+  dropout: 0.0
+training:
+  epochs: 20
+  optimizer: adam
+  learning_rate: 0.001
+  weight_decay: 0.0
+  loss: cross_entropy
+  class_weighted: false
+  scheduler: null
+output:
+  checkpoint: models/final_model.pth
+  results_dir: results

@@ -1,0 +1,91 @@
+# =============================================================================
+# PUSL3123 Assessment 2 - Facial Expression Recognition (FER2013)
+# Dataset images and model checkpoints are large/provided separately and must
+# NOT be committed to Git. The final checkpoint and report figures are added
+# to the DLE submission ZIP manually (see models/README.md).
+# =============================================================================
+
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# --- IDE / OS / local secrets ---------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.env
+.env.*
+!.env.example
+
+# Kilo local session/recovery state (not a coursework deliverable)
+.kilo/agent-manager.json
+
+# --- Dataset: FER2013 provided on DLE (do not commit) --------------------------
+# Expected layout (see data/README.md):
+#   data/raw/train/{Angry,Disgust,Fear,Happy,Sad,Surprise,Neutral}/<images>
+#   data/raw/test/{Angry,Disgust,Fear,Happy,Sad,Surprise,Neutral}/<images>
+data/raw/train/*/*
+data/raw/test/*/*
+!data/raw/train/*/.gitkeep
+!data/raw/test/*/.gitkeep
+
+# Generated train/val split derived from data/raw/train (see data/README.md)
+data/processed/*
+!data/processed/.gitkeep
+
+# --- Model checkpoints / experiment tracking -----------------------------------
+# Include the selected final checkpoint in the DLE ZIP manually.
+models/*.pth
+models/*.pt
+models/*.onnx
+models/*.ckpt
+runs/
+wandb/
+mlruns/
+lightning_logs/
+
+# --- Generated training logs (final figures/metrics ARE tracked) ----------------
+results/logs/*
+!results/logs/.gitkeep
+*.log
+
+# --- Recorded demonstration videos (large; submit the MP4 via DLE) --------------
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# --- Jupyter ---------------------------------------------------------------------
+.ipynb_checkpoints/
+
+# --- LaTeX build artefacts (keep report/main.tex, references.bib and the PDF) ---
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
