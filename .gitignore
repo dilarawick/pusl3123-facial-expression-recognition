@@ -1,8 +1,8 @@
 # =============================================================================
 # PUSL3123 Assessment 2 - Facial Expression Recognition (FER2013)
 # Dataset images and model checkpoints are large/provided separately and must
-# NOT be committed to Git. The final checkpoint and report figures are added
-# to the DLE submission ZIP manually (see models/README.md).
+# NOT be committed to Git. The final checkpoint is added to the DLE
+# submission ZIP manually (see models/README.md).
 # =============================================================================
 
 # --- Python -------------------------------------------------------------------
@@ -69,23 +69,5 @@ results/logs/*
 !results/logs/.gitkeep
 *.log
 
-# --- Recorded demonstration videos (large; submit the MP4 via DLE) --------------
-*.mp4
-*.mov
-*.avi
-*.mkv
-
 # --- Jupyter ---------------------------------------------------------------------
 .ipynb_checkpoints/
-
-# --- LaTeX build artefacts (keep report/main.tex, references.bib and the PDF) ---
-report/*.aux
-report/*.bbl
-report/*.blg
-report/*.fls
-report/*.fdb_latexmk
-report/*.synctex.gz
-report/*.out
-report/*.toc
-report/*.lof
-report/*.lot

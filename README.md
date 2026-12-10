@@ -9,9 +9,9 @@ Real-time facial expression recognition with a PyTorch CNN trained on FER2013, w
 
 | # | Deliverable | Location in this repo |
 |---|-------------|-----------------------|
-| 1 | Implementation Report (PDF, 3,000 words excl. references/appendices/Individual Contributions) | `report/` (source: `main.tex` + `references.bib`; final compiled PDF placed here) |
+| 1 | Implementation Report (PDF, 3,000 words excl. references/appendices/Individual Contributions) | Submitted via DLE only — not stored in this repo |
 | 2 | Source code (ZIP: dataset prep, training, evaluation, real-time inference + this README) | Repo root (`src/`, `scripts/`, `configs/`, `models/`, `requirements.txt`) |
-| 3 | Video demonstration (MP4, 4–5 minutes) | Record to `video/` locally (git-ignored), upload the MP4 via DLE. Storyboard: `video/README.md` |
+| 3 | Video demonstration (MP4, 4–5 minutes) | Submitted via DLE only — not stored in this repo |
 
 Plus, as a report appendix: the signed Generative AI Declaration form (DLE/Programme Page).
 It is excluded from the word count. This assessment is **Partnered Work**: generative AI
@@ -22,7 +22,7 @@ structuring, A4 language refinement are the acceptable uses listed in the brief)
 
 ```
 .
-├── .gitignore                  # dataset, checkpoints, videos, logs are NOT committed
+├── .gitignore                  # dataset, checkpoints, logs are NOT committed
 ├── README.md                   # this file (also shipped in the source-code ZIP)
 ├── requirements.txt
 ├── configs/
@@ -45,12 +45,6 @@ structuring, A4 language refinement are the acceptable uses listed in the brief)
 │   └── *.pth                   # git-ignored; include the selected checkpoint in the ZIP
 ├── notebooks/
 │   └── 01_eda.ipynb            # Task 1: class distribution, sample images
-├── report/
-│   ├── README.md               # build/word-count/submission notes
-│   ├── main.tex                # report skeleton (sections per brief)
-│   ├── references.bib
-│   ├── figures/                # copies of final figures used in the report
-│   └── *.pdf                   # final compiled report (tracked)
 ├── results/
 │   ├── figures/                # training/val curves, confusion matrices, ablation charts
 │   ├── metrics/                # accuracy / precision / recall tables (CSV/JSON)
@@ -67,10 +61,8 @@ structuring, A4 language refinement are the acceptable uses listed in the brief)
 │   ├── train.py                # Task 1/2: training loop, early stopping, checkpoints
 │   ├── evaluate.py             # Task 1/2: accuracy, precision, recall, confusion matrix
 │   └── webcam.py               # Task 3: OpenCV face detection + live inference
-├── tests/
-│   └── test_smoke.py           # structure / class-order smoke tests
-└── video/
-    └── README.md               # 4-5 min demonstration storyboard (upload MP4 via DLE)
+└── tests/
+    └── test_smoke.py           # structure / class-order smoke tests
 ```
 
 ## Dataset placement (critical — see `data/README.md` for the full rules)
@@ -110,11 +102,11 @@ python scripts/realtime_demo.py --config configs/final_model.yaml --checkpoint m
 ```
 
 Outputs: curves/confusion matrices → `results/figures/`, metrics tables → `results/metrics/`,
-checkpoints → `models/`. Copy the figures used in the report into `report/figures/`.
+checkpoints → `models/`.
 
 ## Submission checklist
 
-- [ ] `report/` compiled PDF (3,000 words excl. references, appendices, Individual Contributions)
+- [ ] Compiled report PDF submitted via DLE (3,000 words excl. references, appendices, Individual Contributions)
 - [ ] Individual Contributions section + signed Generative AI Declaration appendix
 - [ ] Source ZIP = this repo **without** `data/raw/` images, `.venv/`, caches or logs,
       but **with** `models/final_model.pth` so the webcam demo runs as submitted

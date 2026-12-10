@@ -14,7 +14,7 @@ Responsibilities (TODO - implement with OpenCV + the final trained CNN):
   4. Graceful exit on 'q'/Esc; handle "no face detected" frames.
 
 Note: predictions classify the visible expression; they are not a definitive
-assessment of a person's emotional state (state this in the report/video).
+assessment of a person's emotional state.
 """
 
 # TODO: load_face_detector(), preprocess_face(...), run_webcam(...) belong here.
