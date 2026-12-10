@@ -53,6 +53,9 @@ data/raw/test/*/*
 data/processed/*
 !data/processed/.gitkeep
 
+# Dataset archives - extract into data/raw/ (above); do not commit the ZIP
+*.zip
+
 # --- Model checkpoints / experiment tracking -----------------------------------
 # Include the selected final checkpoint in the DLE ZIP manually.
 models/*.pth
