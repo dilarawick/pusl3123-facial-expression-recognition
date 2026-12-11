@@ -1,27 +1,207 @@
-"""Data pipeline (Task 1): loading, preprocessing, splits, augmentation.
-
-Responsibilities (TODO - implement):
-  1. Load FER2013 images from data/raw/train and data/raw/test (48x48 grayscale).
-  2. Create a stratified train/val split FROM the training folder only
-     (default 80/20, seed 42) into data/processed/. The test folder is never
-     used here.
-  3. Preprocessing: grayscale, resize to 48x48, scale to tensors in [0, 1]
-     (apply the SAME normalisation at webcam inference time - see webcam.py).
-  4. Optional training-only augmentation (Task 2, exp2): horizontal flip,
-     small rotation/zoom/translation. Never augment validation/test images.
-  5. Compute per-class counts / class weights from the TRAINING split only
-     (Task 2, exp3).
-
-LABEL ORDER - SINGLE SOURCE OF TRUTH:
-``CLASSES`` below defines index -> label for training, evaluation AND the
-webcam overlay. Do NOT rely on torchvision ImageFolder alphabetical order
-(it yields Angry, Disgust, Fear, Happy, Neutral, Sad, Surprise, which swaps
-Neutral/Sad/Surprise relative to this list).
 """
+FER2013 Data Loading & Partitions (Task 1)
+
+Scans the FER2013 folders using a fixed emotion label order (not alphabetical),
+checks class distribution, and creates a reproducible 80/20 train/validation
+split (seed 42) while keeping the test set separate.
+
+Usage:
+    python -m src.data --config configs/baseline.yaml
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
 
 # FER2013 order used throughout the project: index 0..6.
 CLASSES = ["Angry", "Disgust", "Fear", "Happy", "Sad", "Surprise", "Neutral"]
 NUM_CLASSES = len(CLASSES)
+CLASS_TO_IDX = {name: i for i, name in enumerate(CLASSES)}
 
-# TODO: Dataset/DataLoader factory functions (train/val/test), split helper,
-#       augmentation builder, and class-weight helper belong here.
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp"}
+
+# A sample is (image path, integer label in CLASSES order).
+Sample = Tuple[Path, int]
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+# Req 1 - Load FER2013, class distribution, partitions
+
+def load_config(path) -> dict:
+    import yaml
+
+    with open(path, "r", encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def _resolve_class_dir(root: Path, class_name: str) -> Path:
+    for child in root.iterdir():
+        if child.is_dir() and child.name.lower() == class_name.lower():
+            return child
+    raise FileNotFoundError(f"Class folder '{class_name}' not found inside {root}")
+
+
+def scan_folder(root) -> List[Sample]:
+    root = Path(root)
+    if not root.is_dir():
+        raise FileNotFoundError(
+            f"Dataset folder not found: {root}. See data/README.md for the layout."
+        )
+    samples: List[Sample] = []
+    for class_name in CLASSES:
+        class_dir = _resolve_class_dir(root, class_name)
+        label = CLASS_TO_IDX[class_name]
+        files = sorted(
+            p for p in class_dir.iterdir() if p.suffix.lower() in IMAGE_EXTENSIONS
+        )
+        samples.extend((p, label) for p in files)
+    return samples
+
+
+def class_counts(samples: Sequence[Sample]) -> Dict[str, int]:
+    counts = np.bincount([label for _, label in samples], minlength=NUM_CLASSES)
+    return {name: int(counts[i]) for i, name in enumerate(CLASSES)}
+
+
+def distribution_table(partitions: Dict[str, Sequence[Sample]]):
+    import pandas as pd
+
+    table = pd.DataFrame(index=CLASSES)
+    table.index.name = "class"
+    for name, samples in partitions.items():
+        counts = class_counts(samples)
+        table[f"{name}_count"] = [counts[c] for c in CLASSES]
+        total = max(sum(counts.values()), 1)
+        table[f"{name}_pct"] = [round(100 * counts[c] / total, 2) for c in CLASSES]
+    count_cols = [c for c in table.columns if c.endswith("_count")]
+    pct_cols = [c for c in table.columns if c.endswith("_pct")]
+    table.loc["TOTAL"] = table[count_cols + pct_cols].sum().round(2)
+    table[count_cols] = table[count_cols].astype(int)
+    return table
+
+
+def plot_class_distribution(
+    partitions: Dict[str, Sequence[Sample]], save_path=None, show: bool = False
+):
+    import matplotlib
+
+    if not show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    names = list(partitions)
+    width = 0.8 / len(names)
+    x = np.arange(NUM_CLASSES)
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    for i, name in enumerate(names):
+        counts = class_counts(partitions[name])
+        vals = [counts[c] for c in CLASSES]
+        bars = ax.bar(x + i * width, vals, width, label=name)
+        ax.bar_label(bars, fontsize=7, padding=1)
+    ax.set_xticks(x + width * (len(names) - 1) / 2)
+    ax.set_xticklabels(CLASSES)
+    ax.set_ylabel("Number of images")
+    ax.set_title("FER2013 class distribution")
+    ax.legend()
+    fig.tight_layout()
+    if save_path is not None:
+        Path(save_path).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save_path, dpi=200)
+    if show:
+        plt.show()
+    plt.close(fig)
+
+
+def make_train_val_split(
+    train_samples: Sequence[Sample], val_split: float = 0.2, seed: int = 42
+) -> Tuple[List[Sample], List[Sample]]:
+    from sklearn.model_selection import train_test_split
+
+    labels = [label for _, label in train_samples]
+    train_idx, val_idx = train_test_split(
+        np.arange(len(train_samples)),
+        test_size=val_split,
+        stratify=labels,
+        random_state=seed,
+        shuffle=True,
+    )
+    train = [train_samples[i] for i in sorted(train_idx)]
+    val = [train_samples[i] for i in sorted(val_idx)]
+    return train, val
+
+
+def save_split_manifest(samples: Sequence[Sample], csv_path, base_dir=None) -> None:
+    csv_path = Path(csv_path)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["path", "label", "class"])
+        for path, label in samples:
+            p = Path(path)
+            if base_dir is not None:
+                try:
+                    p = p.relative_to(base_dir)
+                except ValueError:
+                    pass
+            writer.writerow([p.as_posix(), label, CLASSES[label]])
+
+
+def load_split_manifest(csv_path, base_dir=None) -> List[Sample]:
+    samples: List[Sample] = []
+    with open(csv_path, "r", newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            p = Path(row["path"])
+            if base_dir is not None and not p.is_absolute():
+                p = Path(base_dir) / p
+            samples.append((p, int(row["label"])))
+    return samples
+
+
+def prepare_partitions(config: dict, base_dir=REPO_ROOT, write_manifests: bool = True):
+    base_dir = Path(base_dir)
+    d = config["data"]
+    seed = config.get("seed", 42)
+
+    all_train = scan_folder(base_dir / d["train_dir"])
+    test = scan_folder(base_dir / d["test_dir"])
+    train, val = make_train_val_split(all_train, d.get("val_split", 0.2), seed)
+
+    if write_manifests:
+        out = base_dir / d.get("processed_dir", "data/processed")
+        save_split_manifest(train, out / "train_split.csv", base_dir)
+        save_split_manifest(val, out / "val_split.csv", base_dir)
+    return {"train": train, "val": val, "test": test}
+
+
+# Command-line check: python -m src.data --config configs/baseline.yaml
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description="FER2013 data check (Task 1, Req 1-2)")
+    parser.add_argument("--config", default="configs/baseline.yaml")
+    parser.add_argument("--base-dir", default=str(REPO_ROOT))
+    args = parser.parse_args(argv)
+
+    base = Path(args.base_dir)
+    config = load_config(base / args.config)
+    parts = prepare_partitions(config, base)
+
+    table = distribution_table(parts)
+    print(table.to_string())
+
+    metrics_dir = base / config["output"]["results_dir"] / "metrics"
+    figures_dir = base / config["output"]["results_dir"] / "figures"
+    metrics_dir.mkdir(parents=True, exist_ok=True)
+    table.to_csv(metrics_dir / "class_distribution.csv")
+    plot_class_distribution(parts, figures_dir / "class_distribution.png")
+    print(f"\nSaved {metrics_dir / 'class_distribution.csv'}")
+    print(f"Saved {figures_dir / 'class_distribution.png'}")
+
+
+if __name__ == "__main__":
+    main()
