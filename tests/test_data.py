@@ -1,4 +1,4 @@
-"""Tests for the Task 1 data pipeline (Req 1 loading/partitions).
+"""Tests for the Task 1 data pipeline (Req 1 loading/partitions, Req 2 preprocessing).
 
 Run with:  python -m pytest tests/test_data.py -q
 Uses a tiny synthetic dataset in a temp folder, so the real FER2013 images are
@@ -98,3 +98,20 @@ def test_distribution_table_has_totals(fake_repo):
     table = data.distribution_table(parts)
     assert table.loc["TOTAL", "train_count"] + table.loc["TOTAL", "val_count"] == 140
     assert table.loc["TOTAL", "test_count"] == 35
+
+
+def test_preprocessing_shape_dtype_range():
+    arr = np.random.randint(0, 256, (64, 64, 3), dtype=np.uint8)  # colour, wrong size
+    x = data.preprocess_image(arr, 48)
+    assert tuple(x.shape) == (1, 1, 48, 48)
+    assert str(x.dtype) == "torch.float32"
+    assert 0.0 <= float(x.min()) and float(x.max()) <= 1.0
+
+
+def test_dataloader_batches(fake_repo):
+    base, config = fake_repo
+    loaders, _ = data.get_dataloaders(config, base)
+    x, y = next(iter(loaders["train"]))
+    assert tuple(x.shape[1:]) == (1, 48, 48) and x.shape[0] == y.shape[0] == 8
+    assert 0.0 <= float(x.min()) and float(x.max()) <= 1.0
+    assert int(y.max()) < data.NUM_CLASSES
