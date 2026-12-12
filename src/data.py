@@ -1,9 +1,12 @@
 """
-FER2013 Data Loading & Partitions (Task 1)
+FER2013 Data Pipeline & Preprocessing (Task 1)
 
-Scans the FER2013 folders using a fixed emotion label order (not alphabetical),
-checks class distribution, and creates a reproducible 80/20 train/validation
-split (seed 42) while keeping the test set separate.
+Loads the FER2013 dataset, checks class distribution, creates a reproducible
+80/20 train/validation split (seed 42) while keeping the test set separate,
+and preprocesses images into 48x48 grayscale tensors in [0, 1].
+
+Note: Labels follow a fixed order (Angry, Disgust, Fear, Happy, Sad, Surprise,
+Neutral) rather than alphabetical folder sorting.
 
 Usage:
     python -m src.data --config configs/baseline.yaml
@@ -17,6 +20,9 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+import torch
+from PIL import Image
+from torch.utils.data import DataLoader, Dataset
 
 # FER2013 order used throughout the project: index 0..6.
 CLASSES = ["Angry", "Disgust", "Fear", "Happy", "Sad", "Surprise", "Neutral"]
@@ -179,6 +185,70 @@ def prepare_partitions(config: dict, base_dir=REPO_ROOT, write_manifests: bool =
     return {"train": train, "val": val, "test": test}
 
 
+# Req 2 - Preprocessing (grayscale, resize, normalise, tensors)
+# Pixel values are scaled to [0, 1] (uint8 / 255). The model input contract is a
+# float tensor (N, 1, 48, 48) in [0, 1]. The webcam app must call the same
+# ``preprocess_image`` so inference sees exactly what training saw.
+def build_transforms(image_size: int = 48):
+    from torchvision import transforms
+
+    return transforms.Compose(
+        [
+            transforms.Grayscale(num_output_channels=1),
+            transforms.Resize((image_size, image_size)),
+            transforms.ToTensor(),  # HxW uint8 -> 1xHxW float32 scaled to [0, 1]
+        ]
+    )
+
+
+def preprocess_image(image, image_size: int = 48):
+    if isinstance(image, np.ndarray):
+        image = Image.fromarray(image)
+    return build_transforms(image_size)(image).unsqueeze(0)
+
+
+class FERDataset(Dataset):
+
+    def __init__(self, samples: Sequence[Sample], transform=None):
+        self.samples = list(samples)
+        self.transform = transform
+
+    def __len__(self) -> int:
+        return len(self.samples)
+
+    def __getitem__(self, idx: int):
+        path, label = self.samples[idx]
+        with Image.open(path) as img:
+            img = img.convert("L")  
+        if self.transform is not None:
+            img = self.transform(img)
+        return img, label
+
+
+def get_dataloaders(config: dict, base_dir=REPO_ROOT, partitions=None):
+    d = config["data"]
+    size = d.get("image_size", 48)
+    seed = config.get("seed", 42)
+    if partitions is None:
+        partitions = prepare_partitions(config, base_dir)
+
+    tfm = build_transforms(size)
+    generator = torch.Generator().manual_seed(seed)  
+    common = dict(
+        batch_size=d.get("batch_size", 64),
+        num_workers=d.get("num_workers", 0),
+        pin_memory=torch.cuda.is_available(),
+    )
+    loaders = {
+        "train": DataLoader(
+            FERDataset(partitions["train"], tfm), shuffle=True, generator=generator, **common
+        ),
+        "val": DataLoader(FERDataset(partitions["val"], tfm), shuffle=False, **common),
+        "test": DataLoader(FERDataset(partitions["test"], tfm), shuffle=False, **common),
+    }
+    return loaders, partitions
+
+
 # Command-line check: python -m src.data --config configs/baseline.yaml
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
@@ -201,6 +271,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     plot_class_distribution(parts, figures_dir / "class_distribution.png")
     print(f"\nSaved {metrics_dir / 'class_distribution.csv'}")
     print(f"Saved {figures_dir / 'class_distribution.png'}")
+
+    loaders, _ = get_dataloaders(config, base, parts)
+    x, y = next(iter(loaders["train"]))
+    print(
+        f"\nBatch check: images {tuple(x.shape)} {x.dtype} "
+        f"range [{x.min():.2f}, {x.max():.2f}], labels {tuple(y.shape)}"
+    )
 
 
 if __name__ == "__main__":
