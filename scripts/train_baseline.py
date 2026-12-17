@@ -10,8 +10,19 @@ derived from data/raw/train only; the test set is not touched here.
 
 # TODO: parse --config, build data/model, train (src.train), evaluate on val
 #       (src.evaluate), save checkpoint + figures + metrics.
-if __name__ == "__main__":
+"""if __name__ == "__main__":
     raise SystemExit(
         "Not implemented yet: implement src/data.py, src/model.py, "
         "src/train.py and src/evaluate.py, then wire up this entry point."
-    )
+    )"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src.train import main  # noqa: E402
+
+if __name__ == "__main__":
+    main()
+
