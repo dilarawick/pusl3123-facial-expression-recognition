@@ -32,6 +32,7 @@ import torch
 from torch import nn
 
 from src import data as data_module
+from src.evaluate import plot_training_curves
 from src.model import build_model, count_parameters
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -312,6 +313,13 @@ def train_model(
         writer.writerows(history)
     with open(metrics_dir / f"{run_name}_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
+
+    figures_dir = base / out_cfg.get("results_dir", "results") / "figures"
+    plot_training_curves(
+        history,
+        save_path=figures_dir / f"{run_name}_curves.png",
+        title=f"{run_name} Training & Validation Curves",
+    )
 
     if verbose:
         print(
