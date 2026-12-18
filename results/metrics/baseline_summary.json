@@ -1,0 +1,71 @@
+{
+  "run_name": "baseline",
+  "config_file": "configs/baseline.yaml",
+  "architecture": "baseline_cnn",
+  "trainable_params": 595655,
+  "optimizer": "adam",
+  "learning_rate": 0.001,
+  "weight_decay": 0.0,
+  "scheduler": null,
+  "class_weighted": false,
+  "batch_size": 64,
+  "seed": 42,
+  "epochs_configured": 20,
+  "epochs_run": 20,
+  "best_epoch": 14,
+  "best_val_acc": 0.511145942180425,
+  "best_val_loss": 1.5107483761271547,
+  "train_acc_at_best": 0.7231680236861584,
+  "train_loss_at_best": 0.7624173107065,
+  "train_seconds": 1468.3,
+  "device": "cpu",
+  "checkpoint": "models/baseline.pth",
+  "config": {
+    "seed": 42,
+    "data": {
+      "train_dir": "data/raw/train",
+      "test_dir": "data/raw/test",
+      "processed_dir": "data/processed",
+      "val_split": 0.2,
+      "image_size": 48,
+      "num_classes": 7,
+      "batch_size": 64,
+      "num_workers": 2,
+      "classes": [
+        "Angry",
+        "Disgust",
+        "Fear",
+        "Happy",
+        "Sad",
+        "Surprise",
+        "Neutral"
+      ]
+    },
+    "preprocessing": {
+      "grayscale": true,
+      "resize": 48,
+      "normalize": true,
+      "augmentation": []
+    },
+    "model": {
+      "architecture": "baseline_cnn",
+      "in_channels": 1,
+      "num_classes": 7,
+      "batchnorm": false,
+      "dropout": 0.0
+    },
+    "training": {
+      "epochs": 20,
+      "optimizer": "adam",
+      "learning_rate": 0.001,
+      "weight_decay": 0.0,
+      "loss": "cross_entropy",
+      "class_weighted": false,
+      "scheduler": null
+    },
+    "output": {
+      "checkpoint": "models/baseline.pth",
+      "results_dir": "results"
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "run_name": "baseline",
+  "split": "val",
+  "num_samples": 5742,
+  "accuracy": 0.511146,
+  "macro_precision": 0.49086,
+  "macro_recall": 0.469822,
+  "macro_f1": 0.477134,
+  "weighted_precision": 0.500575,
+  "weighted_recall": 0.511146,
+  "weighted_f1": 0.503547,
+  "loss": 1.510748,
+  "per_class": {
+    "Angry": {
+      "precision": 0.410221,
+      "recall": 0.371715,
+      "f1": 0.39002,
+      "support": 799
+    },
+    "Disgust": {
+      "precision": 0.491803,
+      "recall": 0.344828,
+      "f1": 0.405405,
+      "support": 87
+    },
+    "Fear": {
+      "precision": 0.378449,
+      "recall": 0.35122,
+      "f1": 0.364326,
+      "support": 820
+    },
+    "Happy": {
+      "precision": 0.630559,
+      "recall": 0.766459,
+      "f1": 0.691899,
+      "support": 1443
+    },
+    "Sad": {
+      "precision": 0.423333,
+      "recall": 0.39441,
+      "f1": 0.40836,
+      "support": 966
+    },
+    "Surprise": {
+      "precision": 0.611024,
+      "recall": 0.611987,
+      "f1": 0.611505,
+      "support": 634
+    },
+    "Neutral": {
+      "precision": 0.490628,
+      "recall": 0.448137,
+      "f1": 0.468421,
+      "support": 993
+    }
+  },
+  "confusion_matrix": [
+    [
+      297,
+      11,
+      86,
+      133,
+      132,
+      31,
+      109
+    ],
+    [
+      23,
+      30,
+      9,
+      10,
+      9,
+      2,
+      4
+    ],
+    [
+      94,
+      5,
+      288,
+      100,
+      141,
+      109,
+      83
+    ],
+    [
+      73,
+      1,
+      65,
+      1106,
+      80,
+      44,
+      74
+    ],
+    [
+      111,
+      7,
+      124,
+      155,
+      381,
+      26,
+      162
+    ],
+    [
+      37,
+      1,
+      99,
+      50,
+      29,
+      388,
+      30
+    ],
+    [
+      89,
+      6,
+      90,
+      200,
+      128,
+      35,
+      445
+    ]
+  ]
+}
