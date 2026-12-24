@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -115,3 +116,81 @@ def test_dataloader_batches(fake_repo):
     assert tuple(x.shape[1:]) == (1, 48, 48) and x.shape[0] == y.shape[0] == 8
     assert 0.0 <= float(x.min()) and float(x.max()) <= 1.0
     assert int(y.max()) < data.NUM_CLASSES
+
+
+# ----------------------------- Task 2: data augmentation --------------------
+FULL_AUG = ["horizontal_flip", "rotation_10deg", "zoom_0.1", "translation_0.1"]
+
+
+def _with_augmentation(config, names):
+    config = dict(config)
+    config["preprocessing"] = {"augmentation": names}
+    return config
+
+
+def test_parse_augmentation_reads_the_config_names():
+    settings = data.parse_augmentation(FULL_AUG)
+    assert settings == {"flip": True, "degrees": 10.0, "zoom": 0.1, "shift": 0.1}
+    assert data.parse_augmentation([]) == data.parse_augmentation(None)
+
+
+@pytest.mark.parametrize("bad", [["blur"], ["zoom_1.5"], ["translation_2"], ["rotation_270deg"]])
+def test_parse_augmentation_rejects_unknown_or_out_of_range(bad):
+    with pytest.raises(ValueError):
+        data.parse_augmentation(bad)
+
+
+def test_empty_augmentation_matches_the_plain_pipeline(fake_repo):
+    _, config = fake_repo
+    from PIL import Image as PILImage
+
+    image = PILImage.fromarray(np.random.default_rng(1).integers(0, 256, (48, 48), dtype=np.uint8))
+    plain = data.build_transforms(48)(image)
+    same = data.build_train_transforms(_with_augmentation(config, []))(image)
+    assert torch.equal(plain, same)  # the baseline is not changed by this feature
+
+
+def test_augmentation_changes_images_but_keeps_shape_and_range(fake_repo):
+    _, config = fake_repo
+    from PIL import Image as PILImage
+
+    image = PILImage.fromarray(np.random.default_rng(2).integers(0, 256, (48, 48), dtype=np.uint8))
+    plain = data.build_transforms(48)(image)
+    pipeline = data.build_train_transforms(_with_augmentation(config, FULL_AUG))
+    torch.manual_seed(0)
+    outputs = [pipeline(image) for _ in range(10)]
+    assert any(not torch.equal(plain, out) for out in outputs)
+    for out in outputs:
+        assert tuple(out.shape) == (1, 48, 48)
+        assert 0.0 <= float(out.min()) and float(out.max()) <= 1.0
+
+
+def test_only_the_train_loader_is_augmented(fake_repo):
+    base, config = fake_repo
+    loaders, _ = data.get_dataloaders(_with_augmentation(config, FULL_AUG), base)
+
+    def random_steps(loader):
+        return [t for t in loader.dataset.transform.transforms if type(t).__name__.startswith("Random")]
+
+    assert len(random_steps(loaders["train"])) == 2  # flip + affine
+    assert random_steps(loaders["val"]) == []
+    assert random_steps(loaders["test"]) == []
+
+
+def test_validation_images_do_not_depend_on_the_augmentation_setting(fake_repo):
+    base, config = fake_repo
+    plain, _ = data.get_dataloaders(_with_augmentation(config, []), base)
+    augmented, _ = data.get_dataloaders(_with_augmentation(config, FULL_AUG), base)
+    for (x1, y1), (x2, y2) in zip(plain["val"], augmented["val"]):
+        assert torch.equal(x1, x2) and torch.equal(y1, y2)
+
+
+def test_augmented_batches_repeat_with_the_same_seed(fake_repo):
+    base, config = fake_repo
+    config = _with_augmentation(config, FULL_AUG)
+    batches = []
+    for _ in range(2):
+        torch.manual_seed(7)
+        loaders, _ = data.get_dataloaders(config, base)
+        batches.append(next(iter(loaders["train"])))
+    assert torch.equal(batches[0][0], batches[1][0])

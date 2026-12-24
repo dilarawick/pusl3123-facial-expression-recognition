@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -201,6 +202,66 @@ def build_transforms(image_size: int = 48):
     )
 
 
+# Training-time augmentation (Task 2, data augmentation experiment).
+# The names come from `preprocessing.augmentation` in the YAML config, e.g.
+#   [horizontal_flip, rotation_10deg, zoom_0.1, translation_0.1]
+# They are applied to the TRAINING images only. Validation and test images
+# always use build_transforms(), so every model is scored on the same inputs.
+AUGMENTATION_HELP = "horizontal_flip, rotation_<degrees>deg, zoom_<fraction>, translation_<fraction>"
+
+
+def parse_augmentation(names) -> dict:
+    settings = {"flip": False, "degrees": 0.0, "zoom": 0.0, "shift": 0.0}
+    number = r"(\d+(?:\.\d+)?)"
+    for name in names or []:
+        key = str(name).strip().lower()
+        if key == "horizontal_flip":
+            settings["flip"] = True
+            continue
+        for field, pattern in (
+            ("degrees", rf"rotation_{number}deg"),
+            ("zoom", rf"zoom_{number}"),
+            ("shift", rf"translation_{number}"),
+        ):
+            match = re.fullmatch(pattern, key)
+            if match:
+                settings[field] = float(match.group(1))
+                break
+        else:
+            raise ValueError(f"Unknown augmentation '{name}'. Supported: {AUGMENTATION_HELP}")
+    if settings["degrees"] > 180:
+        raise ValueError("rotation must be at most 180 degrees")
+    if not 0 <= settings["zoom"] < 1:
+        raise ValueError("zoom must be a fraction between 0 and 1")
+    if not 0 <= settings["shift"] < 1:
+        raise ValueError("translation must be a fraction between 0 and 1")
+    return settings
+
+
+# With an empty augmentation list this is exactly the same pipeline as
+# build_transforms(), so the baseline is unchanged.
+def build_train_transforms(config: dict):
+    from torchvision import transforms
+
+    size = (config.get("data") or {}).get("image_size", 48)
+    aug = parse_augmentation((config.get("preprocessing") or {}).get("augmentation"))
+
+    steps = [transforms.Grayscale(num_output_channels=1)]
+    if aug["flip"]:
+        steps.append(transforms.RandomHorizontalFlip(p=0.5))
+    if aug["degrees"] or aug["zoom"] or aug["shift"]:
+        steps.append(
+            transforms.RandomAffine(
+                degrees=aug["degrees"],
+                translate=(aug["shift"], aug["shift"]) if aug["shift"] else None,
+                scale=(1 - aug["zoom"], 1 + aug["zoom"]) if aug["zoom"] else None,
+                fill=0,
+            )
+        )
+    steps += [transforms.Resize((size, size)), transforms.ToTensor()]
+    return transforms.Compose(steps)
+
+
 def preprocess_image(image, image_size: int = 48):
     if isinstance(image, np.ndarray):
         image = Image.fromarray(image)
@@ -232,7 +293,8 @@ def get_dataloaders(config: dict, base_dir=REPO_ROOT, partitions=None):
     if partitions is None:
         partitions = prepare_partitions(config, base_dir)
 
-    tfm = build_transforms(size)
+    eval_tfm = build_transforms(size)
+    train_tfm = build_train_transforms(config)
     generator = torch.Generator().manual_seed(seed)  
     common = dict(
         batch_size=d.get("batch_size", 64),
@@ -241,10 +303,10 @@ def get_dataloaders(config: dict, base_dir=REPO_ROOT, partitions=None):
     )
     loaders = {
         "train": DataLoader(
-            FERDataset(partitions["train"], tfm), shuffle=True, generator=generator, **common
+            FERDataset(partitions["train"], train_tfm), shuffle=True, generator=generator, **common
         ),
-        "val": DataLoader(FERDataset(partitions["val"], tfm), shuffle=False, **common),
-        "test": DataLoader(FERDataset(partitions["test"], tfm), shuffle=False, **common),
+        "val": DataLoader(FERDataset(partitions["val"], eval_tfm), shuffle=False, **common),
+        "test": DataLoader(FERDataset(partitions["test"], eval_tfm), shuffle=False, **common),
     }
     return loaders, partitions
 
