@@ -43,6 +43,7 @@ class FERCNN(nn.Module):
         image_size: int = 48,
         kernel_size: int = 3,
         hidden_units: int = 128,
+        batchnorm: bool = False,
     ):
         super().__init__()
         filters = tuple(int(f) for f in filters)
@@ -56,15 +57,20 @@ class FERCNN(nn.Module):
                 f"{image_size}x{image_size} input"
             )
 
-        # Each block: convolution -> ReLU activation -> 2x2 max pooling.
+        # Each block: convolution -> [batch norm] -> ReLU activation -> 2x2 max pooling.
+        # Batch norm (Task 2) re-centres each channel, so the conv bias is redundant.
         layers = []
         channels = in_channels
         for out_channels in filters:
-            layers += [
-                nn.Conv2d(channels, out_channels, kernel_size, padding=kernel_size // 2),
-                nn.ReLU(inplace=True),
-                nn.MaxPool2d(kernel_size=2),
-            ]
+            layers.append(
+                nn.Conv2d(
+                    channels, out_channels, kernel_size,
+                    padding=kernel_size // 2, bias=not batchnorm,
+                )
+            )
+            if batchnorm:
+                layers.append(nn.BatchNorm2d(out_channels))
+            layers += [nn.ReLU(inplace=True), nn.MaxPool2d(kernel_size=2)]
             channels = out_channels
         self.features = nn.Sequential(*layers)
 
@@ -96,12 +102,10 @@ def build_model(config: dict) -> FERCNN:
     model_cfg = config["model"]
     name = model_cfg.get("architecture", "baseline_cnn")
 
-    # Not handled by this model yet: fail loudly instead of silently ignoring.
-    if model_cfg.get("batchnorm") or float(model_cfg.get("dropout") or 0) > 0:
-        raise NotImplementedError(
-            "model.batchnorm / model.dropout will be added later "
-            
-        )
+    # Dropout is added on feature-task2-dropout-weight-decay-sasheena. Until then
+    # fail loudly instead of silently ignoring it.
+    if float(model_cfg.get("dropout") or 0) > 0:
+        raise NotImplementedError("model.dropout is not implemented yet")
 
     if name not in ARCHITECTURES:
         raise ValueError(f"Unknown architecture '{name}'. Available: {', '.join(ARCHITECTURES)}")
@@ -113,4 +117,5 @@ def build_model(config: dict) -> FERCNN:
         image_size=(config.get("data") or {}).get("image_size", 48),
         kernel_size=model_cfg.get("kernel_size", 3),
         hidden_units=model_cfg.get("hidden_units", 128),
+        batchnorm=bool(model_cfg.get("batchnorm", False)),
     )
