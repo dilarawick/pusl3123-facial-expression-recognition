@@ -1,5 +1,4 @@
-# Task 2 - Experiment 1: Batch Normalisation + Dropout (regularisation)
-# SINGLE change vs configs/baseline.yaml: model.batchnorm / model.dropout.
+
 seed: 42
 data:
   train_dir: data/raw/train
@@ -20,8 +19,8 @@ model:
   architecture: baseline_cnn
   in_channels: 1
   num_classes: 7
-  batchnorm: true                # <-- CHANGED (baseline: false)
-  dropout: 0.3                   # <-- CHANGED (baseline: 0.0)
+  batchnorm: false
+  dropout: 0.3                   
 training:
   epochs: 20
   optimizer: adam
@@ -31,5 +30,5 @@ training:
   class_weighted: false
   scheduler: null
 output:
-  checkpoint: models/ablation/exp1_batchnorm_dropout.pth
+  checkpoint: models/ablation/exp1b_dropout.pth
   results_dir: results

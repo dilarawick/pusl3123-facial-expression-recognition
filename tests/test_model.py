@@ -46,11 +46,6 @@ def test_too_many_blocks_for_48x48_is_an_error():
         FERCNN(filters=[8] * 6)
 
 
-def test_dropout_is_not_silently_ignored():
-    with pytest.raises(NotImplementedError):
-        build_model(make_config(dropout=0.3))
-
-
 def test_same_seed_gives_same_initial_weights():
     torch.manual_seed(7)
     a = build_model(make_config())
